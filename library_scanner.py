@@ -2,7 +2,7 @@
 """
 CuePilot.AI - Library Scanner
 Analyzes MP3s for BPM, duration, energy level and other metadata
-(c) AphoticGRP - All Rights Reserved
+(c) 2025 Tyshaun Moore (AphoticGRP). MIT License, see LICENSE.
 """
 
 # Import necessary modules
@@ -12,6 +12,11 @@ import librosa  # Library for audio and music analysis
 import numpy as np  # Library for numerical computations
 import multiprocessing  # Module for parallel processing
 import traceback  # Provides utilities for error handling and stack traces
+from functools import partial  # Picklable stand-in for a lambda (needed by multiprocessing)
+
+from config import AUDIO_EXTENSIONS, LIBRARY_JSON
+
+KEY_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 # Try importing the eyed3 library for extracting MP3 tags
 try:
@@ -65,7 +70,8 @@ def analyze_track(file_path, skip_audio_analysis=False):
         
         # Get the BPM (tempo) of the audio
         tempo, beats = librosa.beat.beat_track(y=y, sr=sr)  # Analyze tempo and beats
-        track_info["bpm"] = round(tempo, 2)  # Round and store the BPM
+        # librosa >= 0.10 returns tempo as a 1-element array, so pull the number out
+        track_info["bpm"] = round(float(np.atleast_1d(tempo)[0]), 2)  # Round and store the BPM
         
         # Calculate the energy score using RMS (Root Mean Square)
         rms = librosa.feature.rms(y=y)[0]  # Compute RMS energy
@@ -73,6 +79,9 @@ def analyze_track(file_path, skip_audio_analysis=False):
         
         # Calculate additional metrics
         track_info["beats"] = len(beats)  # Store the number of beats
+
+        # Rough key guess from chroma (strongest pitch class, no major/minor)
+        track_info["key"] = estimate_key(y, sr)
         
         # Calculate dynamics (ratio of max RMS to average RMS)
         if len(rms) > 0:
@@ -102,7 +111,7 @@ def scan_folder(folder_path, extensions=None, skip_audio_analysis=False, use_mul
         list: List of track information dictionaries
     """
     if extensions is None:
-        extensions = ['.mp3', '.wav', '.aiff', '.flac', '.ogg', '.m4a']  # Default audio file extensions
+        extensions = AUDIO_EXTENSIONS  # Default audio file extensions (see config.py)
         
     audio_files = []  # List to store audio file paths
     # Find all audio files in the folder
@@ -117,7 +126,7 @@ def scan_folder(folder_path, extensions=None, skip_audio_analysis=False, use_mul
     track_info_list = []  # List to store track information
     if use_multiprocessing and len(audio_files) > 10:  # Use multiprocessing for large libraries
         pool = multiprocessing.Pool()  # Create a pool of worker processes
-        analyze_func = lambda x: analyze_track(x, skip_audio_analysis)  # Define the analysis function
+        analyze_func = partial(analyze_track, skip_audio_analysis=skip_audio_analysis)  # A lambda can't be pickled
         track_info_list = pool.map(analyze_func, audio_files)  # Map the function to the files
         pool.close()  # Close the pool
         pool.join()  # Wait for all processes to finish
@@ -131,7 +140,7 @@ def scan_folder(folder_path, extensions=None, skip_audio_analysis=False, use_mul
     return track_info_list  # Return the list of track information
 
 # Function to export track information to a JSON file
-def export_to_json(track_info_list, output_path="library_data.json"):
+def export_to_json(track_info_list, output_path=LIBRARY_JSON):
     """
     Export track info to JSON
     
@@ -151,6 +160,18 @@ def export_to_json(track_info_list, output_path="library_data.json"):
         print(f"[!] Error exporting to JSON: {e}")  # Print error if export fails
         return False  # Return failure
 
+# Key estimate from audio that's already loaded
+def estimate_key(y, sr):
+    """
+    Very rough key estimate: the pitch class with the most chroma energy.
+
+    This is a tonal-center guess, not a full key detector. It doesn't decide
+    major vs minor, so treat it as a hint, not a Camelot code.
+    """
+    chroma = librosa.feature.chroma_cqt(y=y, sr=sr)  # Compute chroma features
+    return KEY_NAMES[int(np.argmax(np.mean(chroma, axis=1)))]
+
+
 # Function to detect the musical key of a track
 def detect_key(file_path):
     """
@@ -164,13 +185,7 @@ def detect_key(file_path):
     """
     try:
         y, sr = librosa.load(file_path, mono=True, duration=60)  # Load up to 60 seconds of audio in mono
-        chroma = librosa.feature.chroma_cqt(y=y, sr=sr)  # Compute chroma features
-        chroma_means = np.mean(chroma, axis=1)  # Calculate mean chroma values
-        key_idx = np.argmax(chroma_means)  # Find the index of the maximum chroma value
-        
-        # Map key index to key name
-        keys = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']  # List of musical keys
-        return keys[key_idx]  # Return the detected key
+        return estimate_key(y, sr)  # Strongest pitch class
     except Exception as e:
         print(f"[!] Error detecting key: {e}")  # Print error if key detection fails
         return "Unknown"  # Return "Unknown" if detection fails
@@ -229,7 +244,7 @@ if __name__ == "__main__":
     
     parser = argparse.ArgumentParser(description="CuePilot.AI Library Scanner")  # Create argument parser
     parser.add_argument("--folder", "-f", help="Folder to scan", required=True)  # Add folder argument
-    parser.add_argument("--output", "-o", help="Output JSON file", default="library_data.json")  # Add output argument
+    parser.add_argument("--output", "-o", help="Output JSON file", default=LIBRARY_JSON)  # Add output argument
     parser.add_argument("--tags-only", "-t", action="store_true", help="Extract tags only, skip audio analysis")  # Add tags-only flag
     parser.add_argument("--multiprocessing", "-m", action="store_true", help="Use multiprocessing")  # Add multiprocessing flag
     

@@ -2,7 +2,7 @@
 """
 CuePilot.AI - Set Exporter GUI
 AI-powered Perfect Set Builder with GUI
-(c) AphoticGRP - All Rights Reserved
+(c) 2025 Tyshaun Moore (AphoticGRP). MIT License, see LICENSE.
 """
 import os  # Provides functions for interacting with the operating system
 import json  # Allows working with JSON data
@@ -10,6 +10,8 @@ import tkinter as tk  # Provides GUI components
 from tkinter import ttk, filedialog, messagebox  # Additional GUI components for styling, file dialogs, and message boxes
 import threading  # Enables running tasks in the background without freezing the UI
 import datetime  # Provides date and time utilities
+
+from config import LIBRARY_JSON
 
 # Optional audio analysis and visualization
 try:
@@ -345,7 +347,7 @@ class SetBuilderApp:
         """Load library in background thread"""
         try:
             # Try to load from library_data.json in the folder first
-            json_path = os.path.join(folder, "library_data.json")  # Construct the path to the JSON file
+            json_path = os.path.join(folder, LIBRARY_JSON)  # Construct the path to the JSON file
             
             if os.path.exists(json_path):  # Check if the JSON file exists
                 with open(json_path, 'r') as f:  # Open the JSON file in read mode
@@ -356,7 +358,7 @@ class SetBuilderApp:
                 # For demo purposes, let's simulate a library
                 from library_scanner import scan_folder, export_to_json  # Import the library scanner functions
                 self.library_data = scan_folder(folder, skip_audio_analysis=False)  # Scan the folder for tracks
-                export_to_json(self.library_data, "library_data.json")  # Export the scanned data to a JSON file
+                export_to_json(self.library_data, LIBRARY_JSON)  # Export the scanned data to a JSON file
             
             # Update UI
             self.master.after(0, self.update_library_info)  # Schedule the update_library_info method to run in the main thread

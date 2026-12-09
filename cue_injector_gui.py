@@ -2,7 +2,7 @@
 """
 CuePilot.AI - Cue Injector GUI
 Drag-and-drop interface for injecting cue points into Serato .storage files
-(c) AphoticGRP - All Rights Reserved
+(c) 2025 Tyshaun Moore (AphoticGRP). MIT License, see LICENSE.
 """
 
 # Import necessary modules
@@ -10,6 +10,8 @@ import os  # Provides functions for interacting with the operating system
 import tkinter as tk  # GUI library for creating graphical interfaces
 from tkinter import ttk, filedialog, messagebox  # Additional tkinter widgets and dialogs
 import json  # Module for working with JSON data
+
+from config import CUE_MAP_JSON
 
 # Import custom modules for cue injection and file matching
 try:
@@ -19,7 +21,7 @@ except ImportError:
     print("Error importing CuePilot modules.")  # Print error if custom modules are not found
 
 # Function to load cue points from a JSON file
-def load_cue_map(path="QuickMix_cuepoints.json"):
+def load_cue_map(path=CUE_MAP_JSON):
     """Load cue points from JSON file"""
     try:
         with open(path, "r") as f:  # Open the JSON file in read mode

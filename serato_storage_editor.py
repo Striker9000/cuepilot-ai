@@ -2,7 +2,7 @@
 """
 CuePilot.AI - Serato Storage Editor
 Binary file manipulation for injecting cue points into Serato .storage files
-(c) AphoticGRP - All Rights Reserved
+(c) 2025 Tyshaun Moore (AphoticGRP). MIT License, see LICENSE.
 """
 
 # Import necessary modules

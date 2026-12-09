@@ -1,0 +1,5 @@
+librosa>=0.10
+numpy>=1.24
+eyed3>=0.9        # MP3 tag reading (optional, scanner still runs without it)
+matplotlib>=3.7   # energy curve chart in the Set Builder window (optional)
+pytest>=7         # only needed to run the tests

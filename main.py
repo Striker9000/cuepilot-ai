@@ -2,7 +2,7 @@
 """
 CuePilot.AI - Automated Cue Point Creator for DJs
 Entry point for the application.
-(c) AphoticGRP - All Rights Reserved
+(c) 2025 Tyshaun Moore (AphoticGRP). MIT License, see LICENSE.
 """
 
 # Import necessary modules

@@ -2,7 +2,7 @@
 """
 CuePilot.AI - SHA1 Matcher
 Calculates SHA1 hash of file paths to match Serato .storage files
-(c) AphoticGRP - All Rights Reserved
+(c) 2025 Tyshaun Moore (AphoticGRP). MIT License, see LICENSE.
 """
 import os  # Provides functions for interacting with the operating system
 import hashlib  # Provides hashing algorithms, including SHA1
@@ -115,7 +115,7 @@ def batch_match_audio_files(audio_folder, storage_folder="_Serato_/.storage/"):
 # For testing
 if __name__ == "__main__":
     # Example 1: Calculate SHA1 for a file path
-    test_path = "C:/User/Music/Artist - Track.mp3"  # Example audio file path
+    test_path = "/music/Artist - Track.mp3"  # Example audio file path (made up)
     sha1 = get_sha1_for_path(test_path)  # Calculate the SHA1 hash for the test path
     print(f"SHA1 for '{test_path}': {sha1}")  # Print the SHA1 hash
     

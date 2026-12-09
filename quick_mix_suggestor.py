@@ -2,14 +2,16 @@
 """
 CuePilot.AI - Quick Mix Suggestor
 Generates 3-7 track burst sets based on energy and history
-(c) AphoticGRP - All Rights Reserved
+(c) 2025 Tyshaun Moore (AphoticGRP). MIT License, see LICENSE.
 """
 import os
 import json
 import random
 from collections import Counter
 
-def load_library(path="library_data.json"):
+from config import BPM_TOLERANCE, LIBRARY_JSON, TRANSITIONS_JSON
+
+def load_library(path=LIBRARY_JSON):
     """
     Load library data from JSON
     
@@ -26,7 +28,7 @@ def load_library(path="library_data.json"):
         print(f"[!] Error loading library: {e}")  # Print error message if loading fails
         return []  # Return an empty list if an error occurs
 
-def load_transitions(path="transitions.json"):
+def load_transitions(path=TRANSITIONS_JSON):
     """
     Load track transition data
     
@@ -64,7 +66,30 @@ def extract_transition_pairs(history):
     transition_counts = Counter(transitions)  # Count occurrences of each transition pair
     return dict(transition_counts)  # Return the transition counts as a dictionary
 
-def suggest_quick_mix(library=None, seed_track=None, energy="Any", track_count=5):
+def nest_transitions(pair_counts):
+    """
+    Turn {(a, b): count} into the {a: {b: count}} shape that find_next_track
+    and transitions.json use (JSON can't store tuple keys).
+    """
+    nested = {}
+    for (prev_track, curr_track), count in pair_counts.items():
+        nested.setdefault(prev_track, {})[curr_track] = count
+    return nested
+
+def build_transitions_file(history_path, output_path=TRANSITIONS_JSON):
+    """
+    Read a set-history JSON ([{"tracks": [{"track": "a.mp3"}, ...]}, ...]),
+    count every back-to-back pair, and save it as transitions.json.
+    """
+    with open(history_path, 'r', encoding='utf-8') as f:
+        history = json.load(f)
+    nested = nest_transitions(extract_transition_pairs(history))
+    with open(output_path, 'w', encoding='utf-8') as f:
+        json.dump(nested, f, indent=2)
+    print(f"[✓] Saved transitions for {len(nested)} tracks to {output_path}")
+    return nested
+
+def suggest_quick_mix(library=None, seed_track=None, energy="Any", track_count=5, transitions=None):
     """
     Suggest a quick mix of tracks
     
@@ -73,6 +98,7 @@ def suggest_quick_mix(library=None, seed_track=None, energy="Any", track_count=5
         seed_track: Starting track name or object
         energy: Energy level filter ("Low", "Medium", "High", "Any")
         track_count: Number of tracks to include (3-7)
+        transitions: {track: {next_track: count}}; loaded from transitions.json if None
         
     Returns:
         list: List of selected tracks
@@ -85,7 +111,8 @@ def suggest_quick_mix(library=None, seed_track=None, energy="Any", track_count=5
     track_count = max(3, min(7, track_count))  # Clamp track count between 3 and 7
     
     # Get transitions and track mapping
-    transitions = load_transitions()  # Load transition data
+    if transitions is None:
+        transitions = load_transitions()  # Load transition data
     track_map = {track.get("track", "").lower(): track for track in library}  # Create a mapping of track names to track objects
     
     # Apply energy filter
@@ -183,7 +210,7 @@ def find_next_track(current_track, available_tracks, already_selected, transitio
         energy = track.get("energy_score", 0.5)  # Get the energy score of the track
         
         # Skip if BPM is too different (greater than ±8%)
-        if abs(bpm - current_bpm) / current_bpm > 0.08:  # Check if BPM difference is too large
+        if abs(bpm - current_bpm) / current_bpm > BPM_TOLERANCE:  # Check if BPM difference is too large
             continue
             
         # Score based on BPM and energy compatibility
@@ -219,7 +246,8 @@ def find_next_track(current_track, available_tracks, already_selected, transitio
     return None  # Return None if no suitable track is found
 
 # Function to get track suggestions in a user-friendly format
-def get_track_suggestions(seed_track=None, energy="Any", track_count=5):
+def get_track_suggestions(seed_track=None, energy="Any", track_count=5,
+                          library_path=LIBRARY_JSON, transitions_path=TRANSITIONS_JSON):
     """
     User-friendly function to get track suggestions
     
@@ -231,8 +259,9 @@ def get_track_suggestions(seed_track=None, energy="Any", track_count=5):
     Returns:
         list: List of formatted track information for display
     """
-    library = load_library()  # Load the track library
-    suggested_tracks = suggest_quick_mix(library, seed_track, energy, track_count)  # Generate a quick mix based on parameters
+    library = load_library(library_path)  # Load the track library
+    transitions = load_transitions(transitions_path)  # Load past-set transitions (empty if missing)
+    suggested_tracks = suggest_quick_mix(library, seed_track, energy, track_count, transitions)  # Generate a quick mix
     
     # Format the suggested tracks for display
     formatted_suggestions = []
@@ -280,11 +309,20 @@ if __name__ == "__main__":
     parser.add_argument("--seed", help="Seed track name", default=None)  # Add seed track argument
     parser.add_argument("--energy", choices=["Low", "Medium", "High", "Any"], default="Any")  # Add energy level argument
     parser.add_argument("--count", type=int, choices=range(3, 8), default=5)  # Add track count argument
+    parser.add_argument("--library", default=LIBRARY_JSON, help="library JSON from library_scanner.py")
+    parser.add_argument("--transitions", default=TRANSITIONS_JSON, help="transition counts JSON")
+    parser.add_argument("--build-transitions", metavar="HISTORY_JSON",
+                        help="build the transitions file from a set-history JSON, then exit")
     
     args = parser.parse_args()  # Parse command line arguments
+
+    if args.build_transitions:
+        build_transitions_file(args.build_transitions, args.transitions)
+        raise SystemExit(0)
     
     # Get suggestions
-    suggestions = get_track_suggestions(args.seed, args.energy, args.count)  # Generate track suggestions
+    suggestions = get_track_suggestions(args.seed, args.energy, args.count,
+                                        args.library, args.transitions)  # Generate track suggestions
     
     # Display
     if suggestions:

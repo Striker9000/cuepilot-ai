@@ -2,7 +2,7 @@
 """
 CuePilot.AI - Quick Mix Exporter
 Exports Rekordbox XML playlists and Serato crates from cue data
-(c) AphoticGRP - All Rights Reserved
+(c) 2025 Tyshaun Moore (AphoticGRP). MIT License, see LICENSE.
 """
 
 # Import necessary modules
@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET  # For creating and manipulating XML files
 import json  # For handling JSON data
 import shutil  # For file operations like copying
 import datetime  # For working with dates and times
+
+from config import CUE_MAP_JSON, EXPORT_DIR
 
 # Function to export tracks to Rekordbox XML format
 def export_to_rekordbox_xml(tracks, output_path="rekordbox.xml"):
@@ -339,7 +341,7 @@ def export_csv(tracks, output_path="CuePilot_AI_Export.csv"):
         return False
 
 # Function to export tracks to all supported formats
-def export_all_formats(tracks, base_path="exports"):
+def export_all_formats(tracks, base_path=EXPORT_DIR):
     """
     Export tracks to all supported formats
     
@@ -378,7 +380,7 @@ if __name__ == "__main__":
         {
             "track": "Sample Track 1",
             "artist": "Artist 1",
-            "file_path": "C:/Music/sample1.mp3",
+            "file_path": "music/sample1.mp3",
             "cue_points": [
                 {"label": "DROP", "time": 30.0, "color": 1},
                 {"label": "8_BEATS_BACK", "time": 27.0, "color": 2},
@@ -388,7 +390,7 @@ if __name__ == "__main__":
         {
             "track": "Sample Track 2",
             "artist": "Artist 2",
-            "file_path": "C:/Music/sample2.mp3",
+            "file_path": "music/sample2.mp3",
             "cue_points": [
                 {"label": "DROP", "time": 45.0, "color": 1},
                 {"label": "CHORUS", "time": 60.0, "color": 4}
@@ -397,9 +399,9 @@ if __name__ == "__main__":
     ]
     
     # Try to load from a sample JSON if it exists
-    if os.path.exists("QuickMix_cuepoints.json"):
+    if os.path.exists(CUE_MAP_JSON):
         try:
-            with open("QuickMix_cuepoints.json", "r") as f:
+            with open(CUE_MAP_JSON, "r") as f:
                 sample_tracks = json.load(f)
         except:
             pass
